@@ -1,301 +1,63 @@
-
-/* ==========================================
-   FIRST NOTE OF LOVE ♪
-   Reader Music Player V2
-   ========================================== */
-
+/* Double Shuffle — 苦盡甘來未必來 — article-only music enhancement.
+   Install after app.js. Existing readerMusicFrame must be a container or iframe. */
 (() => {
-  "use strict";
-
-  let player = null;
-  let articleId = null;
-  let activeVideoId = null;
-  let loopEnabled = true;
-  let generation = 0;
-  let apiPromise = null;
-
-  function loadYouTubeAPI() {
-    if (window.YT && window.YT.Player) {
-      return Promise.resolve(window.YT);
-    }
-
-    if (apiPromise) return apiPromise;
-
-    apiPromise = new Promise((resolve, reject) => {
-      const previous = window.onYouTubeIframeAPIReady;
-
-      const timer = setTimeout(() => {
-        apiPromise = null;
-        reject(new Error("YouTube API 載入逾時"));
-      }, 15000);
-
-      window.onYouTubeIframeAPIReady = () => {
-        clearTimeout(timer);
-
-        if (typeof previous === "function") {
-          previous();
-        }
-
-        resolve(window.YT);
-      };
-
-      if (!document.querySelector(
-        'script[src="https://www.youtube.com/iframe_api"]'
-      )) {
-        const script = document.createElement("script");
-
-        script.src = "https://www.youtube.com/iframe_api";
-        script.async = true;
-
-        script.onerror = () => {
-          clearTimeout(timer);
-          apiPromise = null;
-          script.remove();
-          reject(new Error("無法載入 YouTube API"));
-        };
-
-        document.head.appendChild(script);
-      }
-    });
-
-    return apiPromise;
+  'use strict';
+  const frameId = 'readerMusicFrame';
+  const dockId = 'readerMusicDock';
+  let current = null, stopped = null, loop = true;
+  const frame = () => document.getElementById(frameId);
+  const iframe = () => { const f = frame(); return f?.tagName === 'IFRAME' ? f : f?.querySelector('iframe'); };
+  function visible(el) {
+    return !!el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden], [aria-hidden="true"]');
   }
-
-  function setStatus(message) {
-    const status = document.getElementById("readerMusicStatus");
-
-    if (status) {
-      status.textContent = message;
-    }
+  function command(func) {
+    const f = iframe();
+    if (!f) return;
+    try { f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:[]}), new URL(f.src).origin); } catch (_) {}
   }
-
-  function updateLoopButton() {
-    const button = document.getElementById("readerMusicLoop");
-
-    if (!button) return;
-
-    button.classList.toggle("is-active", loopEnabled);
-
-    button.setAttribute(
-      "aria-pressed",
-      String(loopEnabled)
-    );
-
-    button.textContent = loopEnabled
-      ? "↻ 循環：開"
-      : "↻ 循環：關";
-  }
-
   function stop() {
-    generation++;
-
-    const oldPlayer = player;
-    player = null;
-    activeVideoId = null;
-
-    if (oldPlayer) {
-      try {
-        oldPlayer.destroy();
-      } catch (error) {
-        console.warn(error);
-      }
+    const f = iframe();
+    if (f && /youtube(?:-nocookie)?\.com\/embed\//.test(f.src)) {
+      stopped = {element:f, src:f.src};
+      command('stopVideo');
+      f.src = 'about:blank';
     }
-
-    const frame = document.getElementById("readerMusicFrame");
-
-    if (frame) {
-      frame.replaceChildren();
+    current = null;
+    status('音樂已停止');
+  }
+  function status(s) { const e = document.getElementById('bittersweetMusicStatus'); if(e) e.textContent=s; }
+  function enhance(f) {
+    if (!f || !visible(document.getElementById(dockId) || f)) return;
+    let u; try { u = new URL(f.src); } catch (_) { return; }
+    if (!['www.youtube.com','www.youtube-nocookie.com','youtube.com'].includes(u.hostname)) return;
+    const id = u.pathname.match(/^\/embed\/([\w-]{11})$/)?.[1]; if (!id) return;
+    u.searchParams.set('enablejsapi','1'); u.searchParams.set('playsinline','1');
+    if (location.protocol.startsWith('http')) u.searchParams.set('origin',location.origin);
+    u.searchParams.set('loop',loop?'1':'0');
+    if(loop) u.searchParams.set('playlist',id); else u.searchParams.delete('playlist');
+    if (u.href !== f.src) f.src=u.href;
+    if(current !== f) {current=f; stopped=null; status('已選擇音樂，請按播放');}
+  }
+  function button(label, fn) {const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
+  function setup() {
+    const dock=document.getElementById(dockId);
+    if(!dock) return;
+    if(!document.getElementById('bittersweetMusicControls')) {
+    const controls=document.createElement('div');controls.id='bittersweetMusicControls';
+    const s=document.createElement('span');s.id='bittersweetMusicStatus';s.setAttribute('role','status');s.textContent='等待播放';controls.append(s);
+    controls.append(button('▶ 播放／繼續',()=>{
+      if(stopped && iframe()===stopped.element && visible(dock)){const u=new URL(stopped.src);u.searchParams.set('autoplay','1');stopped.element.src=u.href;stopped=null;status('請按影片播放鍵（如需要）');}
+      else {command('playVideo');status('已送出播放指令');}
+    }),button('Ⅱ 暫停',()=>{command('pauseVideo');status('已送出暫停指令');}),button('■ 停止',stop));
+    const b=button('↻ 循環：開',()=>{loop=!loop;b.textContent=loop?'↻ 循環：開':'↻ 循環：關';b.setAttribute('aria-pressed',String(loop));enhance(iframe());});b.setAttribute('aria-pressed','true');controls.append(b);dock.append(controls);
     }
-
-    setStatus("音樂已停止");
+    // Place the completion control after the article content when a matching container exists.
+    const body=document.querySelector('#readerBody, #readerContent, #articleContent, .reader-body, .reader-content');
+    if(body && !document.getElementById('bittersweetFinishReading')) {const end=button('閱讀完畢・停止音樂',stop);end.id='bittersweetFinishReading';body.after(end);}
   }
-
-  function enterArticle(id) {
-    stop();
-
-    articleId = String(id);
-    loopEnabled = true;
-
-    updateLoopButton();
-    setStatus("等待播放");
-  }
-
-  function leaveArticle() {
-    articleId = null;
-    stop();
-  }
-
-  async function play(videoId) {
-    if (articleId === null) return;
-
-    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-      setStatus("無效的音樂連結");
-      return;
-    }
-
-    stop();
-
-    const currentGeneration = generation;
-    activeVideoId = videoId;
-
-    setStatus("正在載入音樂…");
-
-    try {
-      const YT = await loadYouTubeAPI();
-
-      if (
-        currentGeneration !== generation ||
-        articleId === null
-      ) {
-        return;
-      }
-
-      const frame = document.getElementById("readerMusicFrame");
-
-      if (!frame) {
-        throw new Error("找不到播放器容器");
-      }
-
-      const iframe = document.createElement("iframe");
-
-      iframe.src =
-        "https://www.youtube-nocookie.com/embed/" +
-        videoId +
-        "?enablejsapi=1" +
-        "&playsinline=1" +
-        "&autoplay=1" +
-        "&rel=0" +
-        "&origin=" +
-        encodeURIComponent(window.location.origin);
-
-      iframe.title = "First Note of Love 官方原聲帶";
-      iframe.allow = "autoplay; encrypted-media; fullscreen";
-      iframe.allowFullscreen = true;
-
-      frame.replaceChildren(iframe);
-
-      player = new YT.Player(iframe, {
-        events: {
-          onReady(event) {
-            if (currentGeneration !== generation) return;
-
-            event.target.playVideo();
-            setStatus("音樂已就緒");
-          },
-
-          onStateChange(event) {
-            if (
-              currentGeneration !== generation ||
-              articleId === null
-            ) {
-              return;
-            }
-
-            switch (event.data) {
-              case YT.PlayerState.PLAYING:
-                setStatus("♫ 音樂播放中");
-                break;
-
-              case YT.PlayerState.PAUSED:
-                setStatus("音樂已暫停");
-                break;
-
-              case YT.PlayerState.BUFFERING:
-                setStatus("音樂載入中…");
-                break;
-
-              case YT.PlayerState.ENDED:
-                if (loopEnabled) {
-                  event.target.seekTo(0, true);
-                  event.target.playVideo();
-                  setStatus("♫ 循環播放中");
-                } else {
-                  setStatus("播放完畢");
-                }
-                break;
-            }
-          },
-
-          onAutoplayBlocked() {
-            setStatus("請點擊影片上的播放按鈕");
-          },
-
-          onError() {
-            setStatus("音樂無法播放，請使用 YouTube 連結");
-          }
-        }
-      });
-
-    } catch (error) {
-      if (currentGeneration !== generation) return;
-
-      console.error(error);
-      setStatus("音樂載入失敗，請重新播放");
-    }
-  }
-
-  function pause() {
-    if (!player) return;
-
-    if (typeof player.pauseVideo === "function") {
-      player.pauseVideo();
-    }
-  }
-
-  function resume() {
-    if (!player || articleId === null) return;
-
-    if (typeof player.playVideo === "function") {
-      player.playVideo();
-    }
-  }
-
-  function toggleLoop() {
-    loopEnabled = !loopEnabled;
-    updateLoopButton();
-  }
-
-  function finishReading() {
-    stop();
-    setStatus("閱讀完畢・音樂已停止");
-  }
-
-  function bindControls() {
-    const controls = {
-      readerMusicPause: pause,
-      readerMusicResume: resume,
-      readerMusicStop: stop,
-      readerMusicLoop: toggleLoop,
-      readerFinishReading: finishReading
-    };
-
-    Object.entries(controls).forEach(([id, handler]) => {
-      const button = document.getElementById(id);
-
-      if (button) {
-        button.addEventListener("click", handler);
-      }
-    });
-
-    updateLoopButton();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindControls);
-  } else {
-    bindControls();
-  }
-
-  window.addEventListener("pagehide", leaveArticle);
-
-  window.ReaderMusic = {
-    enterArticle,
-    leaveArticle,
-    play,
-    pause,
-    resume,
-    stop,
-    toggleLoop,
-    finishReading
-  };
+  function refresh(){setup(); const f=iframe();const dock=document.getElementById(dockId);if(f && !visible(dock||f)){if(current===f)stop();stopped=null;return;}if(f)enhance(f);else {current=null;stopped=null;}}
+  function start(){refresh();let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src','class','style','hidden','aria-hidden']});}
+  window.addEventListener('pagehide',stop);window.addEventListener('popstate',stop);window.addEventListener('hashchange',stop);
+  window.BittersweetMusic={stop,leaveArticle:stop,enterArticle:stop};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
