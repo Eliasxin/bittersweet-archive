@@ -1,66 +1,56 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c29">
-  <meta name="robots" content="index,follow">
-  <meta name="description" content="《苦盡甘來未必來》｜以《心機》（Double Shuffle）為靈感的非官方二次創作短篇合集。">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="苦盡甘來未必來｜Double Shuffle">
-  <meta property="og:description" content="以《心機》為靈感的二次創作短篇合集。">
-  <title>苦盡甘來未必來｜Double Shuffle</title>
-  <link rel="stylesheet" href="./styles.css?v=publish-v2">
-  <script defer src="./app.js?v=publish-v2"></script>
-</head>
-<body>
-  <a class="skip" href="#stories">跳至篇章</a>
-  <header class="topbar" id="top">
-    <a class="wordmark" href="#top" aria-label="苦盡甘來未必來 回到首頁"><span class="wordmark-mark">DS<span class="mark-line">/</span></span><span>DOUBLE SHUFFLE <small>非官方二次創作</small></span></a>
-    <nav class="nav" aria-label="網站導覽">
-      <a href="#about">關於</a>
-      <a href="#stories">篇章</a>
-      <a href="https://tk-literary-library.pages.dev/" target="_blank" rel="noopener noreferrer">文學總站 <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
 
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-lines" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="hero-content">
-        <div class="eyebrow"><span class="gold-dash"></span> A DOUBLE SHUFFLE FANFICTION COLLECTION <span class="eyebrow-index">01 / SERIES</span></div>
-        <p class="hero-prefix">心機 · Double Shuffle</p>
-        <h1 id="hero-title"><span>苦盡甘來</span><span>未必來<span class="title-period">。</span></span></h1>
-        <p class="hero-english">BETWEEN THE LAST APPOINTMENT<br>AND THE UNSPOKEN PROMISE</p>
-        <p class="hero-intro">有些話，直到故事的最後，才終於有人願意說出口。</p>
-        <a class="hero-cta" href="#stories"><span>翻閱故事</span><span aria-hidden="true">↘</span></a>
-      </div>
-      <div class="hero-side" aria-hidden="true">THE STORIES WE CHOOSE TO KEEP <span>— 2026</span></div>
-      <div class="hero-bottom" aria-hidden="true"><span>FICTION / FANWORK / ARCHIVE</span><span>SCROLL TO READ ↓</span></div>
-    </section>
+<div class="reader-music-controls">
 
-    <section class="intro-section content-wrap" id="about" aria-labelledby="about-title">
-      <div class="section-label"><span class="section-num">01</span><span>PROLOGUE</span></div>
-      <div class="intro-copy"><p class="kicker">關於這個系列</p><h2 id="about-title">如果結局不一定是甜的，<br><em>故事還會繼續嗎？</em></h2><p>《苦盡甘來未必來》是以《心機》（Double Shuffle）為原著背景的非官方二次創作系列。這裡收錄與角色相關的獨立短篇，故事內容均屬作者創作，非原作官方劇情。</p><p class="note-line">網站會隨著作品正式公開而更新。尚未發表的稿件不會在此提供閱讀。</p></div>
-    </section>
+  <div class="reader-music-brand">
+    FIRST NOTE OF LOVE ♪
+  </div>
 
-    <section class="stories-section" id="stories" aria-labelledby="stories-title">
-      <div class="content-wrap">
-        <div class="section-label"><span class="section-num">02</span><span>STORIES</span></div>
-        <div class="stories-heading"><div><p class="kicker">THE COLLECTION</p><h2 id="stories-title">篇章目錄<span class="punct">.</span></h2></div><p id="storyCount" class="count" aria-live="polite"></p></div>
-        <div class="tools" id="storyTools" hidden><label class="search"><span aria-hidden="true">⌕</span><span class="sr-only">搜尋公開篇章</span><input id="storySearch" type="search" placeholder="搜尋篇名、角色或關鍵字" autocomplete="off"></label><div class="filter-group" role="group" aria-label="分級篩選"><button class="filter active" data-rating="all" type="button" aria-pressed="true">全部</button><button class="filter" data-rating="一般" type="button" aria-pressed="false">一般</button><button class="filter" data-rating="18+" type="button" aria-pressed="false">18+</button></div></div>
-        <div id="storyList" class="story-list" aria-live="polite"><div class="loading">正在整理書頁…</div></div>
-      </div>
-    </section>
+  <div
+    id="readerMusicStatus"
+    class="reader-music-status"
+    role="status"
+    aria-live="polite"
+  >
+    等待播放
+  </div>
 
-    <section class="closing" aria-label="結語"><div class="closing-rule"></div><p>Words left unspoken,<br><em>stories left to tell.</em></p><div class="closing-rule"></div></section>
-  </main>
+  <div class="reader-music-buttons">
 
-  <footer class="footer"><div><strong>苦盡甘來未必來</strong><span>DOUBLE SHUFFLE · FANFICTION</span></div><p>本站為非官方粉絲創作網站，與原作製作單位及權利人無隸屬關係。原作權利歸各權利人所有。</p><a href="#top">回到頂端 ↑</a></footer>
+    <button
+      id="readerMusicResume"
+      type="button"
+    >
+      ▶ 播放
+    </button>
 
-  <dialog id="readerDialog" class="reader-dialog" aria-labelledby="readerTitle"><div class="reader-scroll"><div class="reader-top"><span>DOUBLE SHUFFLE / THE STORIES</span><button id="readerClose" type="button" aria-label="關閉閱讀">✕</button></div><div class="reader-inner"><p id="readerIndex" class="reader-index"></p><h2 id="readerTitle"></h2><div id="readerTags" class="reader-tags"></div><section id="readerSoundtrack" class="reader-soundtrack" hidden></section><article id="readerBody" class="reader-body"></article><nav class="reader-nav" aria-label="篇章切換"><button type="button" id="readerPrev">← 上一篇</button><button type="button" id="readerBack">返回目錄</button><button type="button" id="readerNext">下一篇 →</button></nav></div></div></dialog>
+    <button
+      id="readerMusicPause"
+      type="button"
+    >
+      Ⅱ 暫停
+    </button>
 
-  <dialog id="ageDialog" class="age-dialog" aria-labelledby="ageTitle"><div class="age-inner"><p class="age-sign">18+</p><h2 id="ageTitle">成年讀者確認</h2><p>此篇章包含成人向內容。請確認已年滿 18 歲，再繼續閱讀。</p><div class="age-actions"><button id="ageCancel" type="button">返回目錄</button><button id="ageConfirm" type="button">我已年滿 18 歲</button></div></div></dialog>
-</body>
-</html>
+    <button
+      id="readerMusicStop"
+      type="button"
+    >
+      ■ 停止
+    </button>
+
+    <button
+      id="readerMusicLoop"
+      class="is-active"
+      type="button"
+      aria-pressed="true"
+    >
+      ↻ 循環：開
+    </button>
+
+  </div>
+
+  <p class="reader-music-hint">
+    讓音樂陪伴你的閱讀時光。
+    離開文章後，音樂將自動停止。
+  </p>
+
+</div>
