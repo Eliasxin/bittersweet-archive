@@ -1,0 +1,46 @@
+
+name: Sync Double Shuffle Notion Chapters
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: double-shuffle-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sync only published chapters
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          NOTION_WORK_PAGE_ID: ${{ secrets.NOTION_WORK_PAGE_ID }}
+          NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
+        run: python scripts/sync_notion.py
+
+      - name: Commit public chapters
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/chapters.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update published Double Shuffle chapters'
+            git push
+          else
+            echo 'No changes in public chapters.'
+          fi
