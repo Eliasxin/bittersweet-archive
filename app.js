@@ -69,22 +69,25 @@ function currentRequest(){
 }
 function route(){
   const slug=currentRequest();
-  if(!slug){pending=null;if(readerDialog.open)readerDialog.close();if(ageDialog.open)ageDialog.close();return}
+  if(!slug){stopSoundtrack();current=null;pending=null;if(readerDialog.open)readerDialog.close();if(ageDialog.open)ageDialog.close();return}
   const ch=chapters.find(x=>x.id===slug);
   if(!ch){goToList();return}
   if(ch.rating==='18+'&&!ageConfirmed()){
-    pending=ch;
+    pending=ch;stopSoundtrack();current=null;
     if(readerDialog.open)readerDialog.close();
     if(!ageDialog.open)ageDialog.showModal();
     return;
   }
-  pending=null;if(ageDialog.open)ageDialog.close();displayReader(ch);
+  pending=null;if(ageDialog.open)ageDialog.close();
+  if(readerDialog.open && current===ch)return;
+  displayReader(ch);
 }
 function openChapter(ch){
   const hash='#/read/'+encodeURIComponent(ch.id);
   if(location.hash===hash)route();else location.hash=hash;
 }
 function goToList(){
+  stopSoundtrack();
   if(location.hash==='#stories')route();
   else location.hash='#stories';
 }
@@ -96,21 +99,48 @@ function markAgeConfirmed(){
   ageVerifiedInPage=true;
   try{sessionStorage.setItem('doubleShuffleAgeConfirmed','yes')}catch(_){}
 }
+// The embedded YouTube player remains visible and provides pause/resume.
+// Removing its iframe stops playback, including when leaving a chapter.
+function stopSoundtrack(message='音樂已停止，可以再次播放。'){
+  const player=$('#readerSoundtrack .soundtrack-video');
+  if(player)player.replaceChildren();
+  const play=$('#soundtrackPlay');
+  const stop=$('#soundtrackStop');
+  const status=$('#soundtrackStatus');
+  if(play){play.disabled=false;play.textContent='▶ 播放音樂';}
+  if(stop)stop.disabled=true;
+  if(status)status.textContent=message;
+}
 function renderSoundtrack(ch){
+  stopSoundtrack();
   const area=$('#readerSoundtrack');area.replaceChildren();area.hidden=true;
+  const finish=$('#readerFinish');finish.hidden=true;
+  $('#readerFinishStatus').textContent='';
   const track=ch.soundtrack;
   if(!track || typeof track.videoId!=='string' || !/^[A-Za-z0-9_-]{11}$/.test(track.videoId))return;
-  area.hidden=false;
+  area.hidden=false;finish.hidden=false;
   area.append(node('p','soundtrack-label','READING SOUNDTRACK · 隨文配樂'));
   area.append(node('p','soundtrack-name',`${track.title||'隨文配樂'} — ${track.artist||''}`));
   const link=node('a','soundtrack-link','在 YouTube 開啟');link.href='https://www.youtube.com/watch?v='+track.videoId;link.target='_blank';link.rel='noopener noreferrer';
-  const button=node('button','soundtrack-button','載入 YouTube 播放器');button.type='button';
+  const play=node('button','soundtrack-button','▶ 播放音樂');play.type='button';play.id='soundtrackPlay';
+  const stop=node('button','soundtrack-button','■ 停止音樂');stop.type='button';stop.id='soundtrackStop';stop.disabled=true;
   const player=node('div','soundtrack-video');
-  button.addEventListener('click',()=>{
-    if(player.childElementCount){player.replaceChildren();button.textContent='載入 YouTube 播放器';return;}
-    const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+track.videoId+'?playsinline=1';frame.title='YouTube 隨文配樂';frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';player.append(frame);button.textContent='關閉播放器';
+  const status=node('p','soundtrack-status','尚未播放・預設單曲循環。');status.id='soundtrackStatus';status.setAttribute('role','status');
+  const loopLabel=node('label','soundtrack-loop');
+  const loop=document.createElement('input');loop.type='checkbox';loop.checked=true;
+  loopLabel.append(loop,document.createTextNode(' 單曲循環'));
+  const hint=node('p','soundtrack-hint','可使用影片內的播放／暫停控制。變更循環設定後，請停止再重新播放。離開文章會停止站內音樂。');
+  play.addEventListener('click',()=>{
+    if(!readerDialog.open || current!==ch || player.childElementCount)return;
+    const params=new URLSearchParams({playsinline:'1',autoplay:'1',controls:'1'});
+    if(loop.checked){params.set('loop','1');params.set('playlist',track.videoId);}
+    const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+track.videoId+'?'+params.toString();frame.title='YouTube 隨文配樂';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+    player.append(frame);play.disabled=true;stop.disabled=false;
+    status.textContent=loop.checked?'已載入播放器・單曲循環。若未自動播放，請點影片播放。':'已載入播放器・單次播放。若未自動播放，請點影片播放。';
+    $('#readerFinishStatus').textContent='';
   });
-  area.append(button,link,player);
+  stop.addEventListener('click',()=>stopSoundtrack());
+  area.append(play,stop,link,loopLabel,status,hint,player);
 }
 function displayReader(ch){
   renderSoundtrack(ch);
@@ -138,13 +168,18 @@ document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',(
   });
   render();
 }));
+$('#readerFinishStop').addEventListener('click',()=>{
+  stopSoundtrack();
+  $('#readerFinishStatus').textContent='閱讀完畢・音樂已停止。';
+});
 $('#readerClose').addEventListener('click',goToList);
 $('#readerBack').addEventListener('click',goToList);
 $('#readerPrev').addEventListener('click',()=>relative(-1));
 $('#readerNext').addEventListener('click',()=>relative(1));
 $('#ageCancel').addEventListener('click',goToList);
 $('#ageConfirm').addEventListener('click',()=>{markAgeConfirmed();route()});
-readerDialog.addEventListener('close',()=>{if(!readerDialog.open)$('#readerSoundtrack').replaceChildren()});
+readerDialog.addEventListener('close',()=>{if(!readerDialog.open){stopSoundtrack();current=null;$('#readerSoundtrack').replaceChildren();}});
+window.addEventListener('pagehide',()=>stopSoundtrack());
 readerDialog.addEventListener('cancel',e=>{e.preventDefault();goToList()});
 ageDialog.addEventListener('cancel',e=>{e.preventDefault();goToList()});
 window.addEventListener('hashchange',route);

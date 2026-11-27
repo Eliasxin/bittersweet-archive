@@ -1,3 +1,7 @@
+# V2 既有網站更新（優先閱讀）
+
+此 ZIP 為完整網站原始碼。若已架站，僅需將根目錄的 `app.js`、`index.html`、`styles.css` 三檔覆蓋至原 GitHub Repository，其他檔案及 Secrets 不動。原始 ZIP 的 `data/chapters.json` 是空陣列，**切勿覆蓋已同步的正式文章資料**。如整站重新上傳，請保留現有資料檔，或重新執行原有 Notion 同步工作流程後才部署。
+
 # 《心機》｜《苦盡甘來未必來》從零架站
 
 本包提供整個新網站所有必要檔案。沒有使用者原創小說的逐字全文，`data/chapters.json` 初始內容為 `[]`。
@@ -42,6 +46,6 @@ GitHub Actions → Sync Double Shuffle Notion Chapters → Run workflow。
 正式網址是 Cloudflare 給你的 `*.pages.dev`，預先不要假定一定可用。
 文章網址：`https://你的網域.pages.dev/#/read/last_patient`。
 
-第一篇已在 `app.js` 設定〈癒合〉YouTube 官方影片作為隨文配樂，讀者自行點選載入，不會自動播放。
+第一篇已在 `app.js` 設定〈癒合〉YouTube 影片作為隨文配樂。讀者主動點擊播放後，預設單曲循環；若瀏覽器阻擋自動播放，請再點影片內播放鍵。影片內可暫停／繼續，文章結尾可停止，關閉文章、切換篇章或返回目錄會移除播放器。循環可在播放前切換。站外 YouTube 分頁的播放不受本站控制。
 
 注意：網站目前尚未替你建立 GitHub/Cloudflare 專案，亦未發佈 Notion 正文。

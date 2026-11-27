@@ -930,3 +930,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{
   display:none
 }
 
+
+/* Double Shuffle — reading soundtrack V2 */
+.soundtrack-button:disabled{opacity:.48;cursor:not-allowed}
+.soundtrack-loop{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;font-size:.85rem}
+.soundtrack-loop input{accent-color:#4a6966;width:1.15rem;height:1.15rem}
+.soundtrack-status,.soundtrack-hint{font-size:.8rem;line-height:1.7;color:#526b66;margin:.6rem 0}
+.reader-finish{text-align:center;margin:3.5rem 0 0;padding:1.75rem 0;border-top:1px solid #d7dcd5}
+.reader-finish[hidden]{display:none}
+.reader-finish-mark{color:#9c896d;letter-spacing:.35em}
+.reader-finish .soundtrack-button{background:#4a6966;color:#fff;border-color:#4a6966;margin:.5rem 0;min-height:44px;padding:.75rem 1rem}
+.reader-finish + .reader-nav{margin-top:2rem}
+@media(max-width:600px){.soundtrack-button,.soundtrack-link{min-height:44px}.reader-finish .soundtrack-button{width:100%}}
