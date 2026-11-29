@@ -942,3 +942,36 @@ a:focus-visible,button:focus-visible,input:focus-visible{
 .reader-finish .soundtrack-button{background:#4a6966;color:#fff;border-color:#4a6966;margin:.5rem 0;min-height:44px;padding:.75rem 1rem}
 .reader-finish + .reader-nav{margin-top:2rem}
 @media(max-width:600px){.soundtrack-button,.soundtrack-link{min-height:44px}.reader-finish .soundtrack-button{width:100%}}
+
+/* V4 Notion rich text, scoped to article body */
+.reader-body .notion-block,.reader-body li,.reader-body summary{white-space:pre-wrap}
+.reader-body strong{font-weight:700}
+.reader-body em{font-style:italic}
+.reader-body h2,.reader-body h3,.reader-body h4{line-height:1.5;margin:1.6em 0 .7em;font-weight:700}
+.reader-body h2{font-size:1.55em}.reader-body h3{font-size:1.3em}.reader-body h4{font-size:1.12em}
+.reader-body blockquote{border-inline-start:3px solid #8caaa1;padding-inline-start:1em;margin:1.5em 0}
+.reader-body aside,.reader-body pre{padding:.8em 1em;background:#8caaa11a;border-radius:6px;margin:1em 0}
+.reader-body pre,.reader-body code{font-family:monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.reader-body ul,.reader-body ol{padding-inline-start:1.7em;margin:0 0 1.4em}
+.reader-body .notion-children{padding-inline-start:1.2em}
+.reader-body .notion-divider{border:0;border-top:1px solid #b9c7c0;margin:2em 0}
+.reader-body a{text-decoration:underline;text-underline-offset:.15em}
+.reader-body details{margin:1em 0}.reader-body summary{cursor:pointer}
+.reader-body .notion-gray{color:#666666}
+.reader-body .notion-gray_background{background-color:#e8e8e8;color:#292929}
+.reader-body .notion-brown{color:#885d42}
+.reader-body .notion-brown_background{background-color:#eee0d5;color:#292929}
+.reader-body .notion-orange{color:#b45b21}
+.reader-body .notion-orange_background{background-color:#f9e0cb;color:#292929}
+.reader-body .notion-yellow{color:#8d6814}
+.reader-body .notion-yellow_background{background-color:#f8edbf;color:#292929}
+.reader-body .notion-green{color:#376b4e}
+.reader-body .notion-green_background{background-color:#dcece0;color:#292929}
+.reader-body .notion-blue{color:#285c93}
+.reader-body .notion-blue_background{background-color:#dceaf7;color:#292929}
+.reader-body .notion-purple{color:#79509b}
+.reader-body .notion-purple_background{background-color:#eadff3;color:#292929}
+.reader-body .notion-pink{color:#a14775}
+.reader-body .notion-pink_background{background-color:#f4dce8;color:#292929}
+.reader-body .notion-red{color:#a83e3e}
+.reader-body .notion-red_background{background-color:#f7dddd;color:#292929}

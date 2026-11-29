@@ -19,7 +19,7 @@ function isPublic(x) {
     typeof x.content === 'string' && x.content.trim();
 }
 function normalize(x) {
-  return {id:x.id.trim(), title:x.title.trim(), content:x.content,
+  return {id:x.id.trim(), title:x.title.trim(), content:x.content, blocks:Array.isArray(x.blocks)?x.blocks:null,
     order:Number.isFinite(Number(x.order)) ? Number(x.order):999,
     rating:x.rating === '18+'?'18+':'一般',
     cp:Array.isArray(x.cp)?x.cp.filter(s=>typeof s==='string'):[],
@@ -142,6 +142,50 @@ function renderSoundtrack(ch){
   stop.addEventListener('click',()=>stopSoundtrack());
   area.append(play,stop,link,loopLabel,status,hint,player);
 }
+const notionColors = new Set(['gray','brown','orange','yellow','green','blue','purple','pink','red']);
+function applyNotionColor(el, color){
+  if(typeof color!=='string')return;
+  const base=color.replace(/_background$/, '');
+  if(notionColors.has(base))el.classList.add('notion-'+color);
+}
+function renderRuns(el, runs){
+  for(const r of Array.isArray(runs)?runs:[]){
+    if(!r || typeof r.text!=='string')continue;
+    let part=document.createTextNode(r.text);
+    for(const [key,tag] of [['code','code'],['bold','strong'],['italic','em'],['underline','u'],['strikethrough','s']]){
+      if(r[key]===true){const wrap=node(tag);wrap.append(part);part=wrap;}
+    }
+    if(typeof r.href==='string'){
+      try{const url=new URL(r.href);if(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password){const link=node('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.append(part);part=link;}}catch(_){}
+    }
+    const span=node('span');applyNotionColor(span,r.color);span.append(part);el.append(span);
+  }
+  if(!el.hasChildNodes())el.append(node('br'));
+}
+function renderBlocks(parent, blocks){
+  let list=null, listType=null;
+  const tags={paragraph:'p',heading_1:'h2',heading_2:'h3',heading_3:'h4',quote:'blockquote',callout:'aside',code:'pre',toggle:'details',to_do:'div'};
+  for(const b of blocks){
+    if(!b || typeof b.type!=='string')continue;
+    const type=b.type;
+    const lt=type==='bulleted_list_item'?'ul':type==='numbered_list_item'?'ol':null;
+    let el;
+    if(lt){
+      if(listType!==lt){list=node(lt);parent.append(list);listType=lt;}
+      el=node('li');list.append(el);
+    }else{
+      list=null;listType=null;
+      if(type==='divider'){parent.append(node('hr','notion-divider'));continue;}
+      el=node(Object.hasOwn(tags,type)?tags[type]:'p','notion-block notion-block-'+type.replace(/[^a-z0-9_]/g,''));parent.append(el);
+    }
+    applyNotionColor(el,b.color);
+    let target=el;
+    if(type==='toggle'){target=node('summary');el.append(target);}
+    if(type==='to_do')target.append(document.createTextNode(b.checked?'☑ ':'☐ '));
+    renderRuns(target,b.runs);
+    if(Array.isArray(b.children)&&b.children.length){const children=node('div','notion-children');renderBlocks(children,b.children);el.append(children);}
+  }
+}
 function displayReader(ch){
   renderSoundtrack(ch);
   current=ch;
@@ -150,7 +194,8 @@ function displayReader(ch){
   const tags=$('#readerTags');tags.replaceChildren();
   [...ch.cp,ch.rating].forEach(text=>tags.append(node('span','',text)));
   const body=$('#readerBody');body.replaceChildren();
-  ch.content.split(/\n\s*\n/).filter(x=>x.trim()).forEach(p=>body.append(node('p','',p.trim())));
+  if(ch.blocks && ch.blocks.length)renderBlocks(body,ch.blocks);
+  else ch.content.split(/\n\s*\n/).filter(x=>x.trim()).forEach(p=>body.append(node('p','',p.trim())));
   const i=chapters.indexOf(ch);
   $('#readerPrev').disabled=i<=0;
   $('#readerNext').disabled=i>=chapters.length-1;

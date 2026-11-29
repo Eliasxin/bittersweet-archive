@@ -125,33 +125,81 @@ def rich_text(block):
     return "".join(x.get("plain_text") or "" for x in content.get("rich_text") or [])
 
 
-def body_text(parent_id, depth=0):
+COLORS = {"default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"}
+COLORS |= {c + "_background" for c in COLORS if c != "default"}
+
+
+def safe_color(value):
+    return value if isinstance(value, str) and value in COLORS else "default"
+
+
+def rich_runs(items):
+    result = []
+    for item in items:
+        ann = item.get("annotations") or {}
+        run = {"text": item.get("plain_text") or ""}
+        for key in ("bold", "italic", "underline", "strikethrough", "code"):
+            if ann.get(key) is True:
+                run[key] = True
+        run["color"] = safe_color(ann.get("color"))
+        # Do not export internal Notion mention/page links.
+        url = item.get("href") if item.get("type") == "text" else None
+        if isinstance(url, str):
+            try:
+                parsed = urllib.parse.urlsplit(url)
+                if parsed.scheme in ("http", "https") and parsed.hostname and not parsed.username and not parsed.password:
+                    if parsed.hostname not in ("notion.so", "notion.site") and not parsed.hostname.endswith((".notion.so", ".notion.site")):
+                        run["href"] = url
+            except ValueError:
+                pass
+        result.append(run)
+    return result
+
+
+def body_blocks(parent_id, depth=0):
     if depth > 10:
         raise ValueError("Too many nested Notion blocks")
     result = []
     supported = {"paragraph", "heading_1", "heading_2", "heading_3", "quote",
                  "callout", "code", "toggle", "bulleted_list_item",
                  "numbered_list_item", "to_do", "divider"}
-    ignored = {"column_list", "column"}
     for block in pages("GET", f"blocks/{parent_id}/children"):
         kind = block.get("type") or ""
-        if kind in supported:
-            line = rich_text(block)
-            if kind in ("bulleted_list_item", "numbered_list_item"):
-                line = "• " + line
-            if kind == "to_do":
-                line = ("☑ " if block.get("to_do", {}).get("checked") else "☐ ") + line
-            if kind == "divider":
-                line = "——"
-            if line.strip():
-                result.append(line)
-        elif kind not in ignored:
+        if kind not in supported and kind not in ("column_list", "column"):
             raise ValueError(f"Unsupported Notion block type: {kind}; refusing incomplete publication")
-        if block.get("has_children"):
-            inner = body_text(block["id"], depth + 1)
-            if inner:
-                result.append(inner)
+        children = body_blocks(block["id"], depth + 1) if block.get("has_children") else []
+        if kind not in supported:
+            result.extend(children)
+            continue
+        data = block.get(kind) or {}
+        row = {"type": kind, "runs": rich_runs(data.get("rich_text") or []), "color": safe_color(data.get("color"))}
+        if kind == "to_do":
+            row["checked"] = data.get("checked") is True
+        if children:
+            row["children"] = children
+        result.append(row)
+    return result
+
+
+def plain_blocks(blocks):
+    result = []
+    for block in blocks:
+        kind = block["type"]
+        line = "".join(r["text"] for r in block["runs"])
+        if kind in ("bulleted_list_item", "numbered_list_item"):
+            line = "• " + line
+        if kind == "to_do":
+            line = ("☑ " if block.get("checked") else "☐ ") + line
+        if kind == "divider":
+            line = "——"
+        result.append(line)
+        if block.get("children"):
+            result.append(plain_blocks(block["children"]))
     return "\n\n".join(result)
+
+
+def body_text(parent_id, depth=0):
+    return plain_blocks(body_blocks(parent_id, depth))
 
 
 def youtube_video_id(value):
@@ -195,7 +243,8 @@ def exported_chapter(page):
     title = page_title(props)
     if not title:
         raise ValueError("Published chapter has no title")
-    content = body_text(page["id"])
+    blocks = body_blocks(page["id"])
+    content = plain_blocks(blocks)
     if not content.strip():
         raise ValueError("Published chapter has no readable body: check Notion page blocks")
     cp = property_of(props, "CP／配對", "CP / 配對", "CP/配對")
@@ -207,6 +256,7 @@ def exported_chapter(page):
         "order": number if isinstance(number, (int, float)) else 999,
         "title": title,
         "content": content,
+        "blocks": blocks,
         "cp": cps,
         "soundtrack": soundtrack_from_properties(props),
         "rating": "18+" if rating == "18+" else "一般",

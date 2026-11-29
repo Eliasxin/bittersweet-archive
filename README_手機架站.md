@@ -51,3 +51,6 @@ GitHub Actions → Sync Double Shuffle Notion Chapters → Run workflow。
 第一篇請在 Notion 填寫音樂名稱「告五人－癒合」、音樂連結 `https://www.youtube.com/watch?v=3O6LTk8Kct0`，勾選循環播放。讀者主動點擊播放後，依 Notion 設定循環；若瀏覽器阻擋自動播放，請再點影片內播放鍵。影片內可暫停／繼續，文章結尾可停止，關閉文章、切換篇章或返回目錄會移除播放器。循環可在播放前切換。站外 YouTube 分頁的播放不受本站控制。
 
 注意：網站目前尚未替你建立 GitHub/Cloudflare 專案，亦未發佈 Notion 正文。
+
+## V4 富文字更新
+覆蓋 app.js、styles.css、scripts/sync_notion.py、tests/test_publish.py，保留 data/chapters.json 線上版本。執行原有 Sync Double Shuffle Notion Chapters workflow 重新同步全部公開章節。支援正文富文字與段落格式；頁面整體字體、圖片等不在此次支援範圍。

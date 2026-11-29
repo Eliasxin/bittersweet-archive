@@ -37,12 +37,12 @@ class ExportSafety(unittest.TestCase):
         self.assertFalse(sync.is_public_page(page, 'a'*32))
 
     def test_bad_slug_rejected(self):
-        with patch.object(sync, 'body_text', return_value='正文'):
+        with patch.object(sync, 'body_blocks', return_value=[{'type':'paragraph','runs':[{'text':'正文'}]}]):
             with self.assertRaises(ValueError):
                 sync.exported_chapter(example_page(slug='../hello'))
 
     def test_chapter_export_metadata(self):
-        with patch.object(sync, 'body_text', return_value='第一段\n\n第二段'):
+        with patch.object(sync, 'body_blocks', return_value=[{'type':'paragraph','runs':[{'text':'第一段'}]},{'type':'paragraph','runs':[{'text':'第二段'}]}]):
             row=sync.exported_chapter(example_page())
         self.assertEqual(row['id'], 'last_patient')
         self.assertEqual(row['title'], '最後一名病人')
@@ -57,7 +57,7 @@ class ExportSafety(unittest.TestCase):
             '音樂名稱': {'type':'rich_text', 'rich_text':[{'plain_text':'告五人－癒合'}]},
             '循環播放': {'type':'checkbox', 'checkbox':True},
         })
-        with patch.object(sync, 'body_text', return_value='正文'):
+        with patch.object(sync, 'body_blocks', return_value=[{'type':'paragraph','runs':[{'text':'正文'}]}]):
             self.assertEqual(sync.exported_chapter(page)['soundtrack'], {'title':'告五人－癒合','videoId':'3O6LTk8Kct0','loop':True})
             page['properties']['循環播放']['checkbox'] = False
             self.assertFalse(sync.exported_chapter(page)['soundtrack']['loop'])
@@ -78,9 +78,22 @@ class ExportSafety(unittest.TestCase):
                 sync.body_text('b'*32)
 
     def test_missing_body_rejected(self):
-        with patch.object(sync, 'body_text', return_value=''):
+        with patch.object(sync, 'body_blocks', return_value=[]):
             with self.assertRaises(ValueError):
                 sync.exported_chapter(example_page())
+
+    def test_rich_format(self):
+        blocks = [{'type':'paragraph','paragraph':{'rich_text':[{'type':'text','plain_text':'文字','annotations':{'bold':True,'italic':True,'underline':True,'strikethrough':True,'code':True,'color':'red_background'},'href':'https://example.com'}]}}, {'type':'paragraph','paragraph':{'rich_text':[]}}, {'type':'divider','divider':{}}]
+        with patch.object(sync, 'pages', return_value=blocks):
+            row = sync.exported_chapter(example_page())
+        self.assertEqual(row['blocks'][0]['runs'][0], {'text':'文字','bold':True,'italic':True,'underline':True,'strikethrough':True,'code':True,'color':'red_background','href':'https://example.com'})
+        self.assertEqual(row['blocks'][1]['runs'], [])
+        self.assertEqual(row['blocks'][2]['type'], 'divider')
+        self.assertNotIn('id', row['blocks'][0])
+
+    def test_unsafe_links(self):
+        for url in ('javascript:alert(1)', 'https://www.notion.so/private', 'https://example.notion.site/private'):
+            self.assertNotIn('href', sync.rich_runs([{'type':'text','plain_text':'x','href':url}])[0])
 
     def test_single_data_source_lookup(self):
         with patch.dict('os.environ', {'NOTION_DATA_SOURCE_ID': ''}):
