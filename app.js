@@ -24,7 +24,7 @@ function normalize(x) {
     rating:x.rating === '18+'?'18+':'一般',
     cp:Array.isArray(x.cp)?x.cp.filter(s=>typeof s==='string'):[],
     subtitle:typeof x.subtitle==='string'?x.subtitle:'',
-    soundtrack:x.soundtrack || (x.title.trim()==='最後一名病人'?{title:'癒合',artist:'告五人',videoId:'3O6LTk8Kct0'}:null), published:true, status:'已發布'};
+    soundtrack:Object.prototype.hasOwnProperty.call(x,'soundtrack') ? x.soundtrack : (x.title.trim()==='最後一名病人'?{title:'癒合',artist:'告五人',videoId:'3O6LTk8Kct0',loop:true}:null), published:true, status:'已發布'};
 }
 function node(tag, className, text) {
   const n=document.createElement(tag);
@@ -120,14 +120,14 @@ function renderSoundtrack(ch){
   if(!track || typeof track.videoId!=='string' || !/^[A-Za-z0-9_-]{11}$/.test(track.videoId))return;
   area.hidden=false;finish.hidden=false;
   area.append(node('p','soundtrack-label','READING SOUNDTRACK · 隨文配樂'));
-  area.append(node('p','soundtrack-name',`${track.title||'隨文配樂'} — ${track.artist||''}`));
+  area.append(node('p','soundtrack-name',[track.title||'本篇閱讀配樂',track.artist].filter(Boolean).join(' — ')));
   const link=node('a','soundtrack-link','在 YouTube 開啟');link.href='https://www.youtube.com/watch?v='+track.videoId;link.target='_blank';link.rel='noopener noreferrer';
   const play=node('button','soundtrack-button','▶ 播放音樂');play.type='button';play.id='soundtrackPlay';
   const stop=node('button','soundtrack-button','■ 停止音樂');stop.type='button';stop.id='soundtrackStop';stop.disabled=true;
   const player=node('div','soundtrack-video');
-  const status=node('p','soundtrack-status','尚未播放・預設單曲循環。');status.id='soundtrackStatus';status.setAttribute('role','status');
+  const status=node('p','soundtrack-status',track.loop===false?'尚未播放・預設單次播放。':'尚未播放・預設單曲循環。');status.id='soundtrackStatus';status.setAttribute('role','status');
   const loopLabel=node('label','soundtrack-loop');
-  const loop=document.createElement('input');loop.type='checkbox';loop.checked=true;
+  const loop=document.createElement('input');loop.type='checkbox';loop.checked=track.loop!==false;
   loopLabel.append(loop,document.createTextNode(' 單曲循環'));
   const hint=node('p','soundtrack-hint','可使用影片內的播放／暫停控制。變更循環設定後，請停止再重新播放。離開文章會停止站內音樂。');
   play.addEventListener('click',()=>{

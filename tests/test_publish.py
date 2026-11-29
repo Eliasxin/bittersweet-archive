@@ -50,6 +50,28 @@ class ExportSafety(unittest.TestCase):
         self.assertEqual(row['cp'], ['范姜睿臣 × 范維夏'])
         self.assertNotIn('notion_page_id', row)
 
+    def test_music_metadata(self):
+        page = example_page()
+        page['properties'].update({
+            '音樂連結': {'type':'url', 'url':'https://youtu.be/3O6LTk8Kct0?si=abc'},
+            '音樂名稱': {'type':'rich_text', 'rich_text':[{'plain_text':'告五人－癒合'}]},
+            '循環播放': {'type':'checkbox', 'checkbox':True},
+        })
+        with patch.object(sync, 'body_text', return_value='正文'):
+            self.assertEqual(sync.exported_chapter(page)['soundtrack'], {'title':'告五人－癒合','videoId':'3O6LTk8Kct0','loop':True})
+            page['properties']['循環播放']['checkbox'] = False
+            self.assertFalse(sync.exported_chapter(page)['soundtrack']['loop'])
+            page['properties']['音樂名稱']['rich_text'] = []
+            self.assertEqual(sync.exported_chapter(page)['soundtrack']['title'], '本篇閱讀配樂')
+            page['properties']['音樂連結']['url'] = None
+            self.assertIsNone(sync.exported_chapter(page)['soundtrack'])
+
+    def test_youtube_formats(self):
+        for url in ('https://www.youtube.com/watch?v=3O6LTk8Kct0&list=abc', 'https://youtu.be/3O6LTk8Kct0', 'https://music.youtube.com/watch?v=3O6LTk8Kct0', 'https://www.youtube.com/shorts/3O6LTk8Kct0'):
+            self.assertEqual(sync.youtube_video_id(url), '3O6LTk8Kct0')
+        for url in ('https://evil.test/watch?v=3O6LTk8Kct0', 'https://youtube.com.evil.test/watch?v=3O6LTk8Kct0', 'https://www.youtube.com/playlist?list=abc', 'javascript:alert(1)', 'https://www.youtube.com/watch?v=bad', ''):
+            self.assertIsNone(sync.youtube_video_id(url))
+
     def test_unsupported_block_rejected(self):
         with patch.object(sync, 'pages', return_value=[{'type': 'image', 'image': {}}]):
             with self.assertRaises(ValueError):

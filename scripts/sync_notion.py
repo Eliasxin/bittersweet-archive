@@ -154,6 +154,39 @@ def body_text(parent_id, depth=0):
     return "\n\n".join(result)
 
 
+def youtube_video_id(value):
+    """Accept only known YouTube video URL formats, never arbitrary embeds."""
+    try:
+        u = urllib.parse.urlsplit(str(value or '').strip())
+        if u.scheme != 'https' or u.username or u.password or u.port not in (None, 443):
+            return None
+        host = u.hostname
+        parts = u.path.strip('/').split('/')
+        if host == 'youtu.be' and len(parts) == 1:
+            video = parts[0]
+        elif host in ('youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com') and u.path == '/watch':
+            video = urllib.parse.parse_qs(u.query).get('v', [''])[0]
+        elif host in ('youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com') and len(parts) == 2 and parts[0] in ('embed', 'shorts', 'live'):
+            video = parts[1]
+        else:
+            return None
+        return video if re.fullmatch(r'[A-Za-z0-9_-]{11}', video) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def soundtrack_from_properties(props):
+    link = property_of(props, '音樂連結')
+    video = youtube_video_id(link.get('url')) if link.get('type') == 'url' else None
+    if not video:
+        if link.get('url'):
+            print('Warning: unsupported music URL; exporting chapter without music', flush=True)
+        return None
+    title = simple_text(property_of(props, '音樂名稱')).strip() or '本篇閱讀配樂'
+    loop = property_of(props, '循環播放')
+    return {'title': title, 'videoId': video, 'loop': loop.get('type') == 'checkbox' and loop.get('checkbox') is True}
+
+
 def exported_chapter(page):
     props = page.get("properties") or {}
     slug = simple_text(property_of(props, "網站章節識別碼", "章節識別碼", "Slug", "slug")).strip()
@@ -175,6 +208,7 @@ def exported_chapter(page):
         "title": title,
         "content": content,
         "cp": cps,
+        "soundtrack": soundtrack_from_properties(props),
         "rating": "18+" if rating == "18+" else "一般",
         "published": True,
         "status": "已發佈",
