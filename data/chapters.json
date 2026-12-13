@@ -4671,6 +4671,7 @@
           {
             "text": "【錄取通知】2026年度海外進修培訓計畫",
             "bold": true,
+            "underline": true,
             "color": "default"
           }
         ],
