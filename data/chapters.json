@@ -7718,6 +7718,7 @@
         "runs": [
           {
             "text": "救了同一個人三次，他的生命便屬於你。",
+            "underline": true,
             "color": "default"
           }
         ],
