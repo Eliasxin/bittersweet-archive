@@ -8148,6 +8148,8 @@
         "runs": [
           {
             "text": "欲戴皇冠，必承其重。",
+            "bold": true,
+            "underline": true,
             "color": "default"
           }
         ],
@@ -8388,6 +8390,8 @@
         "runs": [
           {
             "text": "欲戴皇冠，必承其重。只是范維夏直到最後才明白，他承下的從來不只是那頂皇冠，還有整個沒有范姜睿臣的世界。",
+            "bold": true,
+            "underline": true,
             "color": "default"
           }
         ],
