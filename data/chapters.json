@@ -8960,7 +8960,9 @@
         "runs": [
           {
             "text": "請替我好好照顧維夏，他是我的命。",
+            "bold": true,
             "italic": true,
+            "underline": true,
             "color": "default"
           }
         ],
